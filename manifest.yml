@@ -1,0 +1,84 @@
+modules:
+  jira:issueContext:
+    - key: same-ask-panel
+      resource: main
+      resolver:
+        function: resolver
+      render: native
+      title: Same Ask
+      label: Same Ask
+      description: Finds open requests that are probably the same ask, with similarity scores and shared-term evidence.
+      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+  rovo:mcp:
+    - key: same-ask-mcp
+      name: Same Ask MCP
+      tools:
+        - check-duplicates
+        - scan-duplicate-pairs
+  rovo:skill:
+    - key: duplicate-check-skill
+      source:
+        dir: skills/duplicate-check
+      dependencies:
+        tools:
+          - check-duplicates
+          - scan-duplicate-pairs
+  action:
+    - key: check-duplicates
+      name: Check duplicates
+      function: checkDuplicatesAction
+      actionVerb: GET
+      description: >-
+        Check one Jira issue against open requests in its project and rank
+        likely duplicates by TF-IDF text similarity, quoting shared terms as
+        evidence. Read-only; never links, merges, or closes anything.
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: true
+          description: The Jira issue key, for example OPS-123.
+    - key: scan-duplicate-pairs
+      name: Scan duplicate pairs
+      function: scanProjectAction
+      actionVerb: GET
+      description: >-
+        Scan a Jira project's open requests for likely duplicate pairs above
+        a similarity threshold, with shared-term evidence. Read-only.
+      inputs:
+        projectKey:
+          title: Project key
+          type: string
+          required: true
+          description: The Jira project key, for example OPS.
+        minScore:
+          title: Minimum similarity percent
+          type: integer
+          required: false
+          description: Minimum similarity (0-100) to report. Defaults to 45.
+  function:
+    - key: resolver
+      handler: index.handler
+    - key: checkDuplicatesAction
+      handler: index.checkDuplicatesAction
+    - key: scanProjectAction
+      handler: index.scanProjectAction
+resources:
+  - key: main
+    path: src/frontend/index.jsx
+permissions:
+  scopes:
+    - read:jira-work
+app:
+  runtime:
+    name: nodejs24.x
+    memoryMB: 256
+    architecture: arm64
+  rovo:
+    tag: sameask
+    description: Duplicate-request detection for Jira queues with cited similarity evidence.
+    keywords:
+      - duplicates
+      - triage
+      - jira
+  id: REPLACE_WITH_APP_ID_FROM_FORGE_REGISTER
